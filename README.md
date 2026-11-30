@@ -477,3 +477,311 @@ php artisan route:list
 ```
 
 **Hasil Week 10:** TripMate telah memiliki fitur CRUD destinasi berbasis Controller, validasi input, dan RESTful API untuk pengelolaan data destinasi.
+
+
+---
+
+# TripMate — Week 11 (JWT Authentication for REST API)
+
+Pada Week 11, pengembangan TripMate difokuskan pada penerapan **JSON Web Token (JWT) Authentication** untuk mengamankan REST API. Sistem autentikasi ini memastikan bahwa endpoint pengelolaan destinasi hanya dapat diakses oleh pengguna yang berhasil melakukan login dan menyertakan token yang valid.
+
+## 1. Implementasi JWT Authentication
+
+JWT digunakan sebagai mekanisme autentikasi berbasis token. Setelah pengguna mengirimkan email dan password yang valid, server akan menghasilkan token JWT yang dapat digunakan untuk mengakses endpoint API yang dilindungi.
+
+Alur autentikasi:
+
+1. Pengguna mengirimkan email dan password melalui endpoint login.
+2. Server memvalidasi kredensial pengguna.
+3. Jika valid, server menghasilkan JWT.
+4. Client menyimpan token yang diterima.
+5. Client mengirimkan token melalui HTTP Header `Authorization: Bearer <token>`.
+6. Middleware memvalidasi token sebelum request diteruskan ke Controller.
+7. Request dengan token tidak valid atau tanpa token akan ditolak.
+
+JWT terdiri dari tiga bagian utama:
+- **Header** — informasi algoritma dan tipe token.
+- **Payload** — informasi klaim seperti identitas pengguna dan waktu kedaluwarsa.
+- **Signature** — tanda tangan digital untuk memverifikasi keaslian token.
+
+## 2. Komponen yang Diimplementasikan
+
+| Komponen | Lokasi | Fungsi |
+|---|---|---|
+| JWT Service | `app/Services/JwtService.php` | Membuat dan memverifikasi token JWT menggunakan algoritma HS256 |
+| JWT Middleware | `app/Http/Middleware/JwtAuthMiddleware.php` | Memeriksa token pada setiap request yang dilindungi |
+| Auth Controller | `app/Http/Controllers/Api/AuthController.php` | Menangani login dan informasi pengguna |
+| JWT Configuration | `config/jwt.php` | Mengatur secret key dan masa berlaku token |
+| Middleware Registration | `bootstrap/app.php` | Mendaftarkan alias middleware `jwt` |
+| API Routes | `routes/api.php` | Mengatur endpoint publik dan endpoint yang dilindungi |
+| Demo User Seeder | `database/seeders/DemoUserSeeder.php` | Menyediakan akun demo untuk pengujian |
+
+Token menggunakan algoritma **HMAC SHA-256 (HS256)** dan memiliki masa berlaku default selama 3600 detik atau 1 jam.
+
+## 3. REST API Authentication Endpoints
+
+### A. Login
+
+Endpoint login dapat diakses tanpa token.
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| POST | `/api/login` | Memvalidasi kredensial dan menghasilkan JWT |
+
+Contoh request JSON:
+
+```json
+{
+    "email": "demo@tripmate.test",
+    "password": "TripMate123!"
+}
+```
+
+Contoh respons berhasil:
+
+```json
+{
+    "message": "Login successful",
+    "token": "JWT_TOKEN",
+    "token_type": "Bearer",
+    "expires_in": 3600,
+    "user": {
+        "id": 1,
+        "name": "Demo User",
+        "email": "demo@tripmate.test"
+    }
+}
+```
+
+Kredensial yang salah akan menghasilkan HTTP status `401 Unauthorized`.
+
+### B. Protected Authentication Endpoint
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/api/me` | Menampilkan informasi pengguna yang sedang terautentikasi |
+
+Endpoint ini hanya dapat diakses dengan JWT yang valid.
+
+### C. Protected Destination API
+
+Seluruh endpoint CRUD destinasi pada REST API Week 10 kini dilindungi oleh middleware JWT.
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/api/destinations` | Menampilkan semua destinasi |
+| POST | `/api/destinations` | Menambahkan destinasi |
+| GET | `/api/destinations/{id}` | Menampilkan detail destinasi |
+| PUT | `/api/destinations/{id}` | Memperbarui seluruh data |
+| PATCH | `/api/destinations/{id}` | Memperbarui sebagian data |
+| DELETE | `/api/destinations/{id}` | Menghapus destinasi |
+
+Untuk mengakses endpoint tersebut, client wajib menyertakan header:
+
+```http
+Authorization: Bearer JWT_TOKEN
+Accept: application/json
+```
+
+## 4. Konfigurasi JWT
+
+Konfigurasi JWT berada pada `config/jwt.php`.
+
+Parameter konfigurasi:
+- `JWT_TTL` — masa berlaku token dalam detik. Nilai default adalah `3600`.
+- `JWT_SECRET` — secret key yang digunakan untuk menandatangani dan memverifikasi token.
+
+Tambahkan konfigurasi berikut pada file `.env` jika ingin menggunakan secret JWT terpisah:
+
+```env
+JWT_TTL=3600
+JWT_SECRET=your-secure-random-secret
+```
+
+Jika `JWT_SECRET` tidak diisi, implementasi menggunakan `APP_KEY` sebagai fallback.
+
+**Catatan keamanan:** Gunakan secret yang kuat dan rahasia pada lingkungan produksi. Jangan mengunggah file `.env` atau secret key ke GitHub.
+
+## 5. Panduan Menjalankan Project
+
+Jika project baru saja di-clone, ikuti langkah instalasi pada bagian Week 10 terlebih dahulu.
+
+Masuk ke folder Laravel:
+
+```bash
+cd TripMate/tripmate-laravel
+```
+
+Install dependency:
+
+```bash
+composer install
+```
+
+Buat file environment:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Generate application key:
+
+```bash
+php artisan key:generate
+```
+
+Pastikan konfigurasi database SQLite pada `.env`:
+
+```env
+DB_CONNECTION=sqlite
+```
+
+Pastikan file database `database/database.sqlite` tersedia. Jika belum ada, buat dengan PowerShell:
+
+```powershell
+New-Item database/database.sqlite -ItemType File
+```
+
+Jalankan migration dan seeder:
+
+```bash
+php artisan migrate --seed
+```
+
+Seeder akan memasukkan data awal aplikasi, termasuk akun demo untuk pengujian JWT.
+
+Bersihkan cache konfigurasi:
+
+```bash
+php artisan optimize:clear
+```
+
+Jalankan server Laravel:
+
+```bash
+php artisan serve
+```
+
+Aplikasi dapat diakses melalui:
+
+```text
+http://127.0.0.1:8000
+```
+
+**Penting:** Gunakan `php artisan migrate --seed` untuk menyiapkan database baru. Hindari `php artisan migrate:fresh` pada database yang sudah berisi data karena perintah tersebut menghapus tabel dan data yang ada.
+
+## 6. Akun Demo untuk Pengujian
+
+Seeder menyediakan akun demo berikut:
+
+| Field | Value |
+|---|---|
+| Email | `demo@tripmate.test` |
+| Password | `TripMate123!` |
+
+Akun ini digunakan untuk menguji proses login dan memperoleh JWT.
+
+## 7. Pengujian Menggunakan Postman
+
+Pengujian JWT dilakukan menggunakan Postman dengan tahapan berikut.
+
+### A. Menguji Login Berhasil
+
+1. Pilih method `POST`.
+2. Masukkan URL:
+
+   `http://127.0.0.1:8000/api/login`
+
+3. Pilih tab **Body → raw → JSON**.
+4. Masukkan email dan password akun demo.
+5. Klik **Send**.
+
+Hasil yang diharapkan:
+- HTTP `200 OK`.
+- Respons JSON berisi JWT dan informasi pengguna.
+
+### B. Menguji Login Gagal
+
+Gunakan password yang salah.
+
+Hasil yang diharapkan:
+- HTTP `401 Unauthorized`.
+- Login ditolak oleh server.
+
+### C. Menguji Protected API Tanpa Token
+
+1. Pilih endpoint `GET /api/destinations`.
+2. Jangan sertakan Authorization token.
+3. Klik **Send**.
+
+Hasil yang diharapkan:
+- HTTP `401 Unauthorized`.
+- Request ditolak karena tidak memiliki token.
+
+### D. Menguji Protected API dengan Token Valid
+
+1. Lakukan login terlebih dahulu.
+2. Salin JWT dari respons login.
+3. Buka tab **Authorization** pada Postman.
+4. Pilih tipe **Bearer Token**.
+5. Tempelkan JWT.
+6. Kirim request ke `GET /api/destinations`.
+
+Hasil yang diharapkan:
+- HTTP `200 OK`.
+- Server mengembalikan data destinasi dalam format JSON.
+
+### E. Menguji Token Tidak Valid
+
+Masukkan token yang tidak valid pada Authorization Bearer Token, kemudian kirim request ke endpoint yang dilindungi.
+
+Hasil yang diharapkan:
+- HTTP `401 Unauthorized`.
+- Request ditolak oleh middleware JWT.
+
+### F. Menguji Endpoint Informasi Pengguna
+
+Kirim request:
+
+```http
+GET http://127.0.0.1:8000/api/me
+```
+
+Sertakan Bearer Token yang valid.
+
+Hasil yang diharapkan:
+- HTTP `200 OK`.
+- Respons berisi informasi pengguna yang sedang login.
+
+## 8. Hasil Pengujian dan Verifikasi
+
+| Skenario Pengujian | Hasil yang Diharapkan |
+|---|---|
+| Login dengan kredensial benar | `200 OK` |
+| Login dengan kredensial salah | `401 Unauthorized` |
+| Akses API tanpa token | `401 Unauthorized` |
+| Akses API dengan token valid | `200 OK` |
+| Akses API dengan token tidak valid | `401 Unauthorized` |
+| Mengakses `/api/me` dengan token valid | `200 OK` |
+
+Untuk memeriksa route yang telah terdaftar:
+
+```bash
+php artisan route:list
+```
+
+## 9. Hasil Week 11
+
+Implementasi Week 11 berhasil menambahkan sistem autentikasi JWT pada REST API TripMate.
+
+Peningkatan yang telah diterapkan:
+- Implementasi pembuatan dan verifikasi JWT menggunakan HS256.
+- Endpoint login untuk menghasilkan token autentikasi.
+- Middleware JWT untuk melindungi endpoint API.
+- Endpoint `/api/me` untuk memperoleh informasi pengguna terautentikasi.
+- Perlindungan seluruh endpoint CRUD destinasi dari akses tanpa autentikasi.
+- Pengujian login, token valid, token tidak valid, dan akses tanpa token menggunakan Postman.
+
+Dengan implementasi ini, REST API TripMate yang dikembangkan pada Week 10 kini memiliki mekanisme autentikasi untuk mengontrol akses terhadap data destinasi.
+
+---

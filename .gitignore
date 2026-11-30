@@ -1,3 +1,26 @@
 node_modules/
 *.phar
 *.zip
+
+# Laravel dependencies
+/tripmate-laravel/vendor/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local database
+/tripmate-laravel/database/*.sqlite
+
+# Runtime and cache files
+/tripmate-laravel/storage/*.key
+/tripmate-laravel/storage/logs/*
+/tripmate-laravel/bootstrap/cache/*
+
+# Node dependencies
+node_modules/
+
+# System files
+.DS_Store
+Thumbs.db
