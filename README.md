@@ -785,3 +785,120 @@ Peningkatan yang telah diterapkan:
 Dengan implementasi ini, REST API TripMate yang dikembangkan pada Week 10 kini memiliki mekanisme autentikasi untuk mengontrol akses terhadap data destinasi.
 
 ---
+
+---
+
+# TripMate — Week 12 (File Storage & File Upload)
+
+Pada Week 12, pengembangan TripMate difokuskan pada penerapan **File Storage & File Upload** menggunakan Laravel. Fitur ini memungkinkan administrator mengunggah gambar destinasi, menyimpan file pada storage Laravel, menyimpan path file ke database, serta menampilkan gambar pada halaman pengelolaan dan katalog destinasi.
+
+## 1. Penambahan Kolom Gambar
+
+Migration `database/migrations/2026_12_07_000000_add_image_to_destinations_table.php` menambahkan kolom `image` bertipe string dan nullable pada tabel `destinations`.
+
+Model `app/Models/Destination.php` memasukkan `image` ke dalam properti `$fillable`. Kolom `gambar` yang telah digunakan sebelumnya tetap dipertahankan untuk menjaga kompatibilitas data lama.
+
+## 2. Form Upload Gambar
+
+Form tambah dan edit destinasi tersedia pada:
+
+- `resources/views/destinations/create.blade.php`
+- `resources/views/destinations/edit.blade.php`
+
+Kedua form menggunakan atribut `enctype="multipart/form-data"` agar browser dapat mengirim file ke Laravel.
+
+Pada form tambah, gambar wajib diunggah. Pada form edit, gambar bersifat opsional sehingga gambar sebelumnya tetap digunakan apabila pengguna tidak memilih file pengganti.
+
+## 3. Validasi File
+
+Validasi upload diterapkan pada `app/Http/Controllers/DestinationController.php`:
+
+```php
+// Create
+'image' => ['required', 'image', 'max:2048'],
+
+// Update
+'image' => ['nullable', 'image', 'max:2048'],
+```
+
+Ketentuan upload:
+
+- File harus berupa gambar yang dikenali Laravel.
+- Ukuran maksimum 2048 KB (2 MB).
+- Gambar wajib tersedia ketika membuat destinasi baru.
+- Gambar boleh dikosongkan ketika memperbarui destinasi.
+
+## 4. Penyimpanan File
+
+File gambar disimpan menggunakan Laravel Storage:
+
+```php
+$path = $request->file('image')->store('destinations', 'public');
+```
+
+File fisik disimpan pada `storage/app/public/destinations/`. Path relatif disimpan pada kolom `destinations.image`.
+
+Ketika gambar diganti, file lama pada public disk dihapus dan path gambar baru disimpan. Ketika destinasi dihapus, file gambar yang terkait juga dihapus.
+
+## 5. Menampilkan Gambar
+
+Buat symbolic link dari direktori publik Laravel ke public storage:
+
+```bash
+php artisan storage:link
+```
+
+Gambar ditampilkan menggunakan URL publik:
+
+```php
+asset('storage/' . $destination->image)
+```
+
+Integrasi tampilan terdapat pada:
+
+- `resources/views/destinations/index.blade.php` — tabel pengelolaan destinasi.
+- `resources/views/destinations/edit.blade.php` — pratinjau gambar saat mengedit.
+- `resources/views/home.blade.php` — kartu destinasi pada homepage.
+
+Untuk data lama yang belum memiliki path `image`, tampilan tetap menggunakan field `gambar`.
+
+## 6. Menjalankan Week 12
+
+Masuk ke direktori Laravel:
+
+```bash
+cd TripMate/tripmate-laravel
+```
+
+Jalankan migration, buat symbolic link storage, lalu jalankan server:
+
+```bash
+php artisan migrate
+php artisan storage:link
+php artisan serve
+```
+
+Buka halaman pengelolaan destinasi:
+
+`http://127.0.0.1:8000/admin/destinations`
+
+**Catatan:** Gunakan `php artisan migrate` untuk menerapkan migration baru pada database yang sudah digunakan. Jangan menggunakan `php artisan migrate:fresh` pada database berisi data karena perintah tersebut menghapus tabel dan data.
+
+## 7. Pengujian Week 12
+
+Checklist pengujian tersedia pada `tripmate-laravel/WEEK12_TESTING.md`.
+
+Skenario pengujian meliputi:
+
+- Upload gambar valid saat menambah destinasi.
+- Penolakan file bukan gambar dan file lebih dari 2 MB.
+- Penyimpanan file pada public disk dan path pada database.
+- Penayangan gambar pada halaman admin dan homepage.
+- Mempertahankan gambar lama ketika form edit tidak menerima file baru.
+- Mengganti gambar lama dengan gambar baru.
+- Memastikan CRUD destinasi tetap berjalan.
+- Memastikan REST API dan autentikasi JWT Week 11 tetap tersedia.
+
+## 8. Hasil Week 12
+
+Implementasi Week 12 mengintegrasikan proses upload gambar ke dalam CRUD destinasi TripMate. File gambar disimpan pada Laravel public storage, path-nya dicatat pada database, dan gambar dapat ditampilkan pada halaman pengelolaan maupun katalog homepage. Fitur CRUD dan autentikasi JWT yang telah dikembangkan pada minggu sebelumnya tetap dipertahankan.
