@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Destination;
 use App\Models\Package;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class DestinationController extends Controller
@@ -67,15 +68,20 @@ class DestinationController extends Controller
             'rating' => ['nullable', 'numeric', 'between:0,5'],
             'kategori' => ['required', 'string', 'max:100'],
             'status' => ['required', Rule::in(['Tersedia', 'Hampir Penuh'])],
-            'gambar' => ['required', 'url', 'max:2048'],
             'gambar_alt' => ['nullable', 'string', 'max:255'],
         ];
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate($this->destinationRules());
+        $validated = $request->validate(array_merge($this->destinationRules(), [
+            'image' => ['required', 'image', 'max:2048'],
+        ]));
         $validated['rating'] = $validated['rating'] ?? 0;
+        $path = $request->file('image')->store('destinations', 'public');
+        $validated['image'] = $path;
+        // Kolom gambar lama tetap diisi agar kompatibel dengan bagian sistem terdahulu.
+        $validated['gambar'] = $path;
 
         Destination::create($validated);
 
@@ -91,8 +97,22 @@ class DestinationController extends Controller
 
     public function update(Request $request, Destination $destination)
     {
-        $validated = $request->validate($this->destinationRules());
+        $validated = $request->validate(array_merge($this->destinationRules(), [
+            'image' => ['nullable', 'image', 'max:2048'],
+        ]));
         $validated['rating'] = $validated['rating'] ?? 0;
+
+        if ($request->hasFile('image')) {
+            if ($destination->image) {
+                Storage::disk('public')->delete($destination->image);
+            }
+
+            $path = $request->file('image')->store('destinations', 'public');
+            $validated['image'] = $path;
+            $validated['gambar'] = $path;
+        } else {
+            unset($validated['image']);
+        }
 
         $destination->update($validated);
 
@@ -103,6 +123,10 @@ class DestinationController extends Controller
 
     public function destroy(Destination $destination)
     {
+        if ($destination->image) {
+            Storage::disk('public')->delete($destination->image);
+        }
+
         $destination->delete();
 
         return redirect()

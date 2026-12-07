@@ -25,11 +25,11 @@
     @if ($errors->any())
         <div class="error-summary">
             <strong>Data belum valid. Periksa kembali:</strong>
-            <ul>@foreach ($errors->all() as $error)<li>{ $error }</li>@endforeach</ul>
+            <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
         </div>
     @endif
 
-    <form action="{{ route('admin.destinations.update', $destination->id) }}" method="POST">
+    <form action="{{ route('admin.destinations.update', $destination->id) }}" method="POST" enctype="multipart/form-data">
         @csrf
         @method('PUT')
 
@@ -65,9 +65,18 @@
         </select>
         @error('status') <div class="error">{{ $message }}</div> @enderror
 
-        <label>URL Gambar</label>
-        <input type="url" name="gambar" value="{{ old('gambar', $destination->gambar) }}" maxlength="2048" required class="@error('gambar') invalid @enderror">
-        @error('gambar') <div class="error">{{ $message }}</div> @enderror
+        <label>Upload Gambar Destinasi (Opsional - kosongkan jika tidak ingin mengganti gambar)</label>
+
+        @if ($destination->image || $destination->gambar)
+            <p>Gambar saat ini:</p>
+            <img src="{{ $destination->image ? asset('storage/' . $destination->image) : $destination->gambar }}"
+                 alt="{{ $destination->gambar_alt ?? $destination->nama }}"
+                 style="max-width: 220px; max-height: 140px; object-fit: cover; border-radius: 10px;">
+        @endif
+
+        <input type="file" name="image" accept="image/*"  class="@error('image') invalid @enderror">
+        <small>Format: JPG, JPEG, PNG, atau WEBP. Maksimal 2 MB.</small>
+        @error('image') <div class="error">{{ $message }}</div> @enderror
 
         <label>Deskripsi Gambar (Alt)</label>
         <input type="text" name="gambar_alt" value="{{ old('gambar_alt', $destination->gambar_alt) }}" maxlength="255" class="@error('gambar_alt') invalid @enderror">

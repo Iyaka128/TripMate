@@ -150,7 +150,7 @@
                 <article class="bg-white rounded-[24px] overflow-hidden flex flex-col border border-black/[0.06] shadow-apple-sm hover:shadow-apple-hover hover:-translate-y-2 transition-all duration-300 group">
                     <div class="relative h-64 overflow-hidden">
                         <img
-                            src="{{ $dest->gambar }}"
+                            src="{{ $dest->image ? asset('storage/' . $dest->image) : $dest->gambar }}"
                             alt="{{ $dest->nama }}"
                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                             loading="lazy"

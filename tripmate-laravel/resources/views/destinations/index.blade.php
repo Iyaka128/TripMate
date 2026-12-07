@@ -63,6 +63,7 @@
     <table>
         <thead>
             <tr>
+                <th>Gambar</th>
                 <th>Nama</th>
                 <th>Wilayah</th>
                 <th>Harga</th>
@@ -73,6 +74,11 @@
         <tbody>
             @forelse($destinations as $destination)
                 <tr>
+                    <td>
+                        <img src="{{ $destination->image ? asset('storage/' . $destination->image) : $destination->gambar }}"
+                             alt="{{ $destination->gambar_alt ?? $destination->nama }}"
+                             style="width: 76px; height: 54px; object-fit: cover; border-radius: 8px;">
+                    </td>
                     <td>{{ $destination->nama }}</td>
                     <td>{{ $destination->wilayah }}</td>
                     <td>{{ $destination->harga }}</td>
@@ -92,7 +98,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="5">Belum ada data destinasi.</td>
+                    <td colspan="6">Belum ada data destinasi.</td>
                 </tr>
             @endforelse
         </tbody>

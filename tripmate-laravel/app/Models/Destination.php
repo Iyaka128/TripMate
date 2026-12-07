@@ -15,6 +15,7 @@ class Destination extends Model
         'kategori',
         'status',
         'gambar',
+        'image',
         'gambar_alt',
     ];
 }
